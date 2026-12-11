@@ -87,7 +87,7 @@ remote config, and serve test pages from a local server. Any diff is real.
   machine: theme before vs after (`snap.py --theme-dir <old chrome> --out out/before`),
   or one build vs another.
 - CI (`.github/workflows/visual-check.yml`) follows that rule. Pushes and PRs get a
-  before/after of Release on the runner. Scheduled runs compare with the last
+  before/after of Release and Beta on the runner. Scheduled runs compare with the last
   scheduled run (Actions cache) and open an `upstream-break` issue when a Release or
   Beta update changed the look or removed a name the CSS uses. The report also
   appears as an annotation on the run, which the checks API can read.
