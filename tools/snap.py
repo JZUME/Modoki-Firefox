@@ -78,8 +78,9 @@ def start_page_server():
 
 
 # ---------------------------------------------------------------------------
-# States. Each takes the Firefox driver, sets the UI up, and may return a
-# cleanup JS snippet. They run in this order in one browser session.
+# States. Each takes the Firefox driver, sets the UI up, and may return an
+# undo function (ff -> None) that puts the UI back for the next state. They
+# run in this order in one browser session.
 # ---------------------------------------------------------------------------
 STATES = {}
 
@@ -89,6 +90,11 @@ def state(name, doc):
         STATES[name] = (fn, doc)
         return fn
     return deco
+
+
+def undo_js(script):
+    """An undo function that runs JS in the browser UI (promises are awaited)."""
+    return lambda ff: ff.js(script)
 
 
 def move_mouse(ff, x, y):
@@ -139,19 +145,19 @@ def s_urlbar(ff):
       gURLBar.search('modoki');
       return new Promise(r => setTimeout(r, 800));
     """)
-    return "gURLBar.view.close(); gURLBar.handleRevert(); gBrowser.selectedBrowser.focus();"
+    return undo_js("gURLBar.view.close(); gURLBar.handleRevert(); gBrowser.selectedBrowser.focus();")
 
 
 @state("menubar-file", "File menu open from the menu bar")
 def s_menu(ff):
     ff.js("document.getElementById('file-menu').open = true; return new Promise(r => setTimeout(r, 500));")
-    return "document.getElementById('file-menu').open = false;"
+    return undo_js("document.getElementById('file-menu').open = false;")
 
 
 @state("app-menu", "The ☰ application menu panel")
 def s_appmenu(ff):
     ff.js("PanelUI.show(); return new Promise(r => setTimeout(r, 800));")
-    return "PanelUI.hide();"
+    return undo_js("PanelUI.hide();")
 
 
 @state("toolbar-context", "Right-click menu on the navigation toolbar")
@@ -162,7 +168,7 @@ def s_ctx(ff):
       m.openPopupAtScreen(window.mozInnerScreenX + 300, window.mozInnerScreenY + nb.bottom - 5, true);
       return new Promise(r => setTimeout(r, 500));
     """)
-    return "document.getElementById('toolbar-context-menu').hidePopup();"
+    return undo_js("document.getElementById('toolbar-context-menu').hidePopup();")
 
 
 @state("bookmarks", "Bookmarks toolbar with items and a folder, folder open")
@@ -184,8 +190,8 @@ def s_bookmarks(ff):
         await new Promise(r => setTimeout(r, 600));
       })();
     """)
-    return """[...document.querySelectorAll('#PlacesToolbarItems > toolbarbutton[type=menu]')]
-              .forEach(b => b.open = false);"""
+    return undo_js("""[...document.querySelectorAll('#PlacesToolbarItems > toolbarbutton[type=menu]')]
+              .forEach(b => b.open = false);""")
 
 
 @state("status-link", "Status panel showing a hovered link URL")
@@ -194,7 +200,7 @@ def s_status(ff):
       XULBrowserWindow.setOverLink(arguments[0]);
       return new Promise(r => setTimeout(r, 600));
     """, url("a/long/link/target.html"))
-    return "XULBrowserWindow.setOverLink('');"
+    return undo_js("XULBrowserWindow.setOverLink('');")
 
 
 @state("findbar", "Find-in-page bar open with a search term")
@@ -206,7 +212,7 @@ def s_find(ff):
         return new Promise(r => setTimeout(r, 500));
       });
     """)
-    return "gBrowser.getFindBar().then(fb => fb.close(true));"
+    return undo_js("return gBrowser.getFindBar().then(fb => fb.close(true));")
 
 
 @state("toolbar-hover", "Mouse over the Reload button")
@@ -223,10 +229,10 @@ def s_customize(ff):
         gCustomizeMode.enter();
       });
     """)
-    return """return new Promise(r => {
+    return undo_js("""return new Promise(r => {
         window.addEventListener('aftercustomization', () => setTimeout(r, 300), {once: true});
         gCustomizeMode.exit();
-      });"""
+      });""")
 
 
 def run_build(name: str, binary: Path, states: list[str], theme: bool, out: Path) -> dict:
@@ -243,22 +249,20 @@ def run_build(name: str, binary: Path, states: list[str], theme: bool, out: Path
             fn, _doc = STATES[st]
             t = time.time()
             try:
-                cleanup = fn(ff)
+                undo = fn(ff)
                 ff.settle()
                 ff.screenshot_screen(out / f"{st}.png")
                 result["states"][st] = {"ok": True}
             except Exception as e:  # keep going: a broken state is a finding, not a crash
                 result["states"][st] = {"ok": False, "error": f"{type(e).__name__}: {e}"}
                 traceback.print_exc()
-                cleanup = None
+                undo = None
             try:
-                if callable(cleanup):
-                    cleanup(ff)
-                elif cleanup:
-                    ff.js(cleanup)
+                if undo:
+                    undo(ff)
                 ff.settle()
             except Exception as e:
-                result["states"][st]["cleanup_error"] = str(e)
+                result["states"][st]["undo_error"] = str(e)
             result["states"][st]["seconds"] = round(time.time() - t, 2)
             print(f"   {'✓' if result['states'][st]['ok'] else '✗'} {st}", file=sys.stderr)
     contact_sheet(out, states)
