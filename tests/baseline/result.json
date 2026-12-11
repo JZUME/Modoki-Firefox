@@ -1,0 +1,51 @@
+{
+  "build": "release",
+  "theme": true,
+  "states": {
+    "default": {
+      "ok": true,
+      "seconds": 0.42
+    },
+    "tabs": {
+      "ok": true,
+      "seconds": 1.3
+    },
+    "urlbar-typed": {
+      "ok": true,
+      "seconds": 1.26
+    },
+    "menubar-file": {
+      "ok": true,
+      "seconds": 0.96
+    },
+    "app-menu": {
+      "ok": true,
+      "seconds": 1.24
+    },
+    "toolbar-context": {
+      "ok": true,
+      "seconds": 0.94
+    },
+    "bookmarks": {
+      "ok": true,
+      "seconds": 1.86
+    },
+    "status-link": {
+      "ok": true,
+      "seconds": 1.01
+    },
+    "findbar": {
+      "ok": true,
+      "seconds": 0.95
+    },
+    "toolbar-hover": {
+      "ok": true,
+      "seconds": 0.45
+    },
+    "customize": {
+      "ok": true,
+      "seconds": 1.35
+    }
+  },
+  "version": "162.0"
+}
