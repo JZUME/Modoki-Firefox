@@ -78,7 +78,7 @@ jobs:
 
       - name: Restore last scheduled run's screenshots
         id: prev
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: prev/
           key: screens-${{ hashFiles('IE6/**', 'tools/snap.py', 'tools/marionette.py') }}-${{ steps.snap.outputs.ver_release }}-${{ steps.snap.outputs.ver_beta }}
@@ -106,7 +106,7 @@ jobs:
 
       - name: Save screenshots
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.prev.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: prev/
           key: ${{ steps.prev.outputs.cache-primary-key }}

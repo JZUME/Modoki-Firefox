@@ -97,6 +97,25 @@ def undo_js(script):
     return lambda ff: ff.js(script)
 
 
+def open_popup(ff, popup, open_js, extra_ms=300):
+    """Run open_js and wait until `popup` (a selector) has fired popupshown,
+    then a little longer for lazily loaded images. Fixed sleeps were too short
+    on slow CI machines and left half-drawn panels in the screenshots."""
+    # open_js is spliced in (not eval'd): the browser window's CSP blocks eval.
+    ff.js("""
+      const [sel, extra] = arguments;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('popup never shown: ' + sel)), 10000);
+        document.addEventListener('popupshown', e => {
+          if (!e.target.matches(sel)) return;
+          clearTimeout(timer);
+          setTimeout(resolve, extra);
+        }, {capture: true});
+        """ + open_js + """
+      });
+    """, popup, extra_ms)
+
+
 def move_mouse(ff, x, y):
     ff.send("WebDriver:PerformActions", {"actions": [{
         "type": "pointer", "id": "mouse", "parameters": {"pointerType": "mouse"},
@@ -150,23 +169,22 @@ def s_urlbar(ff):
 
 @state("menubar-file", "File menu open from the menu bar")
 def s_menu(ff):
-    ff.js("document.getElementById('file-menu').open = true; return new Promise(r => setTimeout(r, 500));")
+    open_popup(ff, "#menu_FilePopup", "document.getElementById('file-menu').open = true;")
     return undo_js("document.getElementById('file-menu').open = false;")
 
 
 @state("app-menu", "The ☰ application menu panel")
 def s_appmenu(ff):
-    ff.js("PanelUI.show(); return new Promise(r => setTimeout(r, 800));")
+    open_popup(ff, "#appMenu-popup", "PanelUI.show();", extra_ms=600)
     return undo_js("PanelUI.hide();")
 
 
 @state("toolbar-context", "Right-click menu on the navigation toolbar")
 def s_ctx(ff):
-    ff.js("""
+    open_popup(ff, "#toolbar-context-menu", """
       const m = document.getElementById('toolbar-context-menu');
       const nb = document.getElementById('nav-bar').getBoundingClientRect();
       m.openPopupAtScreen(window.mozInnerScreenX + 300, window.mozInnerScreenY + nb.bottom - 5, true);
-      return new Promise(r => setTimeout(r, 500));
     """)
     return undo_js("document.getElementById('toolbar-context-menu').hidePopup();")
 
