@@ -67,6 +67,9 @@ remote config, and serve test pages from a local server. Any diff is real.
 ## Conventions
 
 - Theme rules use `!important`, because they must beat Firefox's own styles.
+- Keep each file's line endings: several theme CSS files use CRLF. Rewriting a whole
+  file (e.g. with Python's text mode) silently converts it and makes every line show
+  up in the diff. Check with `git diff --stat` before committing.
 - Prefer stable ids (`#nav-bar`, `#urlbar`) over deep class chains. Upstream
   renames internal classes more often than ids.
 - Comments that name a Firefox version are how later maintainers know a rule can go.
