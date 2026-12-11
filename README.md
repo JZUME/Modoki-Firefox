@@ -73,7 +73,7 @@ This theme comes with a [counterpart Devcontainer](https://containers.dev/) that
 * screenshots the themed UI in 11 states per build (`tools/snap.py`)
 * diffs the screenshots against `tests/baseline/` and across builds (`tools/compare.py`).
 
-It needs Python 3, `xvfb`, `imagemagick` and `unzip`. A scheduled GitHub Action runs this twice a week and opens an issue when an upstream change breaks the theme. See [CLAUDE.md](CLAUDE.md) for the maintenance workflow.
+It needs Python 3, `xvfb`, `imagemagick` and `unzip`. A GitHub Action shows a before/after of every theme change, and twice a week opens an issue when a Firefox Release or Beta update changes the look or removes something the CSS styles. See [CLAUDE.md](CLAUDE.md) for the maintenance workflow.
 
 ## 🌟 Credits
 

@@ -77,8 +77,16 @@ remote config, and serve test pages from a local server. Any diff is real.
 
 - Downloading Firefox needs `download.mozilla.org`,
   `download-installer.cdn.mozilla.net` and `archive.mozilla.org`.
-- Needs `xvfb`, `imagemagick`, `unzip`, `fonts-dejavu-core`. The baseline was taken on
-  Ubuntu 24.04 (the CI image). On another OS, compare builds with each other or
-  regenerate a local baseline instead of trusting the committed one.
+- Needs `xvfb`, `imagemagick`, `unzip`, `fonts-dejavu-core`. `tests/baseline/`
+  was taken in the Claude cloud environment (Ubuntu 24.04 container) and matches
+  there to the pixel. Other machines render text slightly differently, even
+  GitHub's Ubuntu 24.04 runners, so elsewhere compare two runs from the same
+  machine: theme before vs after (`snap.py --theme-dir <old chrome> --out out/before`),
+  or one build vs another.
+- CI (`.github/workflows/visual-check.yml`) follows that rule. Pushes and PRs get a
+  before/after of Release on the runner. Scheduled runs compare with the last
+  scheduled run (Actions cache) and open an `upstream-break` issue when a Release or
+  Beta update changed the look or removed a name the CSS uses. The report also
+  appears as an annotation on the run, which the checks API can read.
 - The test Firefox gets `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`, which Marionette
   needs to run scripts in the browser UI.

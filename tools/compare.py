@@ -52,7 +52,7 @@ def diff_image(a: Path, b: Path, out: Path, la: str, lb: str, fuzz: str):
     tmp = out.with_suffix(".mask.png")
     subprocess.run(["compare", "-fuzz", fuzz, "-highlight-color", "red", "-lowlight-color", "white",
                     str(a), str(b), str(tmp)], capture_output=True)
-    cmd = ["montage", "-label", la, str(a), "-label", lb, str(b), "-label", "changed pixels", str(tmp),
+    cmd = ["montage", "-font", "DejaVu-Sans", "-label", la, str(a), "-label", lb, str(b), "-label", "changed pixels", str(tmp),
            "-tile", "3x", "-geometry", "+4+4", "-pointsize", "16", "-background", "#ccc", str(out)]
     subprocess.run(cmd, capture_output=True)
     tmp.unlink(missing_ok=True)

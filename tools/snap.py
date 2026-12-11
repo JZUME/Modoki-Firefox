@@ -235,14 +235,14 @@ def s_customize(ff):
       });""")
 
 
-def run_build(name: str, binary: Path, states: list[str], theme: bool, out: Path) -> dict:
+def run_build(name: str, binary: Path, states: list[str], theme: Path | None, out: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.png"):
         old.unlink()
-    result = {"build": name, "theme": theme, "states": {}}
-    with Firefox(binary, *SCREEN, theme=THEME if theme else None) as ff:
+    result = {"build": name, "theme": str(theme) if theme else None, "states": {}}
+    with Firefox(binary, *SCREEN, theme=theme) as ff:
         result["version"] = ff.version()
-        print(f"📸 {name} {result['version']}{'' if theme else ' (no theme)'} -> {out.relative_to(ROOT)}",
+        print(f"📸 {name} {result['version']}{'' if theme else ' (no theme)'} -> {os.path.relpath(out, ROOT)}",
               file=sys.stderr)
         ff.settle()
         for st in states:
@@ -274,7 +274,7 @@ def contact_sheet(out: Path, states: list[str]):
     """All states in one labelled image: cheap to review at a glance."""
     shots = [out / f"{s}.png" for s in states if (out / f"{s}.png").exists()]
     if shots and shutil.which("montage"):
-        subprocess.run(["montage", "-label", "%t", "-pointsize", "14", *map(str, shots),
+        subprocess.run(["montage", "-font", "DejaVu-Sans", "-label", "%t", "-pointsize", "14", *map(str, shots),
                         "-tile", "3x", "-geometry", "512x350+6+6", "-background", "#ccc",
                         str(out / "contact-sheet.png")], check=False)
 
@@ -284,6 +284,8 @@ def main():
     ap.add_argument("builds", nargs="*", default=["release"], help="names under .firefox/ or paths")
     ap.add_argument("--states", help="comma-separated subset (default: all)")
     ap.add_argument("--no-theme", action="store_true", help="stock Firefox, for comparison")
+    ap.add_argument("--theme-dir", type=Path, default=THEME,
+                    help="chrome folder to use (default IE6/chrome), e.g. from another commit")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--update-baseline", action="store_true",
@@ -319,12 +321,13 @@ def main():
         if not binary.exists():
             sys.exit(f"no Firefox at {binary}: run tools/fetch-firefox.sh {b}")
         name = binary.parent.name + ("-stock" if args.no_theme else "")
-        res = run_build(name, binary, states, not args.no_theme, args.out / name)
+        res = run_build(name, binary, states, None if args.no_theme else args.theme_dir.resolve(),
+                        args.out.resolve() / name)
         failed |= not all(s["ok"] for s in res["states"].values())
         if args.update_baseline:
             base = ROOT / "tests" / "baseline"
             shutil.rmtree(base, ignore_errors=True)
-            shutil.copytree(args.out / name, base, ignore=shutil.ignore_patterns("contact-sheet.png"))
+            shutil.copytree(args.out.resolve() / name, base, ignore=shutil.ignore_patterns("contact-sheet.png"))
             print(f"baseline updated from {name} {res['version']}", file=sys.stderr)
     return 1 if failed else 0
 
