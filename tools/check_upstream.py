@@ -144,10 +144,12 @@ def main() -> int:
           f"{len(uses)} distinct names checked\n")
     fail = False
     if missing_imports:
-        fail = True
         print("BROKEN @import (Firefox silently skips these):")
         for f, ln, t in missing_imports:
-            print(f"  {f}:{ln}  @import \"{t}\"  -> file not found")
+            known = f"import:{t}" in allow
+            fail |= not known
+            note = f"  (allowlisted: {allow[f'import:{t}']})" if known else ""
+            print(f"  {f}:{ln}  @import \"{t}\"  -> file not found{note}")
         print()
     if problems:
         print("INVALID CSS (Firefox drops these declarations):")

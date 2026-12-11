@@ -1,0 +1,83 @@
+name: Visual check against Firefox builds
+
+# Screenshots the theme in Firefox ESR, Release, Beta and Nightly and checks
+# what the CSS targets still exists upstream. Weekly runs open (or update) an
+# issue when something breaks, so changes in Beta/Nightly are seen weeks before
+# they reach Release.
+
+on:
+  schedule:
+    - cron: "17 4 * * 2,5"
+  workflow_dispatch:
+  pull_request:
+    paths: ["IE6/**", "tools/**", "tests/**", ".github/workflows/visual-check.yml"]
+  push:
+    paths: ["IE6/**", "tools/**", "tests/**", ".github/workflows/visual-check.yml"]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    # Pinned: the baseline screenshots were taken on Ubuntu 24.04 fonts.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends xvfb imagemagick unzip fonts-dejavu-core
+
+      - name: Download Firefox builds
+        run: tools/fetch-firefox.sh esr release beta nightly
+
+      - name: Run checks
+        id: check
+        run: |
+          set -o pipefail
+          mkdir -p out
+          tools/check.sh esr release beta nightly 2>&1 | tee out/report.txt
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '## Modoki visual check'
+            echo 'Screenshots and diffs are in the **modoki-screens** artifact.'
+            echo '```'
+            grep -v '^      ' out/report.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: modoki-screens
+          path: out/
+          retention-days: 30
+
+      - name: Report breakage as an issue
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create upstream-break --color d93f0b \
+            --description "Found by the scheduled visual check" 2>/dev/null || true
+          {
+            echo "The scheduled visual check failed: $RUN_URL"
+            echo "Screenshots and diffs: the **modoki-screens** artifact of that run."
+            echo '```'
+            grep -v '^      ' out/report.txt | head -150
+            echo '```'
+          } > body.md
+          num=$(gh issue list --label upstream-break --state open --json number --jq '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file body.md
+          else
+            gh issue create --title "Visual check: Firefox upstream change broke the theme" \
+              --label upstream-break --body-file body.md
+          fi

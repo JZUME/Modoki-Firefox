@@ -8,7 +8,7 @@
     tools/snap.py --list                  # list the states
     tools/snap.py release --update-baseline   # accept current look as tests/baseline/
 
-Runs headed under Xvfb (started for you if there is no $DISPLAY), because
+Runs headed in its own Xvfb (MODOKI_USE_DISPLAY=1 to use your screen), because
 Firefox's own --screenshot cannot capture the browser UI. Also writes
 contact-sheet.png (all states in one image) and result.json (version, errors).
 """
@@ -291,9 +291,13 @@ def main():
             print(f"{k:18} {doc}")
         return 0
 
-    if not os.environ.get("DISPLAY"):
+    # Always use a private Xvfb (even inside a desktop session, e.g. the
+    # devcontainer) so other windows can't end up in the screenshots.
+    # MODOKI_USE_DISPLAY=1 uses the current $DISPLAY instead, to watch it run.
+    if not os.environ.get("MODOKI_IN_XVFB") and os.environ.get("MODOKI_USE_DISPLAY") != "1":
         if not shutil.which("xvfb-run"):
-            sys.exit("no $DISPLAY and no xvfb-run: install xvfb")
+            sys.exit("needs xvfb-run (apt install xvfb), or set MODOKI_USE_DISPLAY=1")
+        os.environ["MODOKI_IN_XVFB"] = "1"
         os.execvp("xvfb-run", ["xvfb-run", "-a", "-s", f"-screen 0 {SCREEN[0]}x{SCREEN[1]}x24 -dpi 96",
                                sys.executable, *sys.argv])
 
