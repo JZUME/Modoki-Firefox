@@ -50,10 +50,16 @@ jobs:
             grep -v '^      ' out/report.txt || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # Also as an annotation: shown on the run page and readable through
+          # the checks API (where the job summary and logs are not).
+          level=notice; [ "${{ steps.check.outcome }}" = failure ] && level=error
+          report=$(grep -v '^      ' out/report.txt | grep -v ' 0 px  same$' | head -120 \
+                   | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::${level} title=Modoki visual check::${report}"
 
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: modoki-screens
           path: out/
