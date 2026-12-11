@@ -4,15 +4,15 @@
   "states": {
     "default": {
       "ok": true,
-      "seconds": 0.42
+      "seconds": 0.43
     },
     "tabs": {
       "ok": true,
-      "seconds": 1.3
+      "seconds": 1.32
     },
     "urlbar-typed": {
       "ok": true,
-      "seconds": 1.26
+      "seconds": 1.24
     },
     "menubar-file": {
       "ok": true,
@@ -20,7 +20,7 @@
     },
     "app-menu": {
       "ok": true,
-      "seconds": 1.24
+      "seconds": 1.26
     },
     "toolbar-context": {
       "ok": true,
@@ -28,7 +28,7 @@
     },
     "bookmarks": {
       "ok": true,
-      "seconds": 1.86
+      "seconds": 1.89
     },
     "status-link": {
       "ok": true,
@@ -44,7 +44,7 @@
     },
     "customize": {
       "ok": true,
-      "seconds": 1.35
+      "seconds": 1.37
     }
   },
   "version": "162.0"

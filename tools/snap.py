@@ -6,6 +6,7 @@
     tools/snap.py release --states tabs,app-menu
     tools/snap.py release --no-theme      # stock Firefox, to see what is unthemed
     tools/snap.py --list                  # list the states
+    tools/snap.py release --update-baseline   # accept current look as tests/baseline/
 
 Runs headed under Xvfb (started for you if there is no $DISPLAY), because
 Firefox's own --screenshot cannot capture the browser UI. Also writes
@@ -281,6 +282,8 @@ def main():
     ap.add_argument("--no-theme", action="store_true", help="stock Firefox, for comparison")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--update-baseline", action="store_true",
+                    help="copy the (single) build's screenshots to tests/baseline/")
     args = ap.parse_args()
 
     if args.list:
@@ -294,6 +297,8 @@ def main():
         os.execvp("xvfb-run", ["xvfb-run", "-a", "-s", f"-screen 0 {SCREEN[0]}x{SCREEN[1]}x24 -dpi 96",
                                sys.executable, *sys.argv])
 
+    if args.update_baseline and (len(args.builds) != 1 or args.states or args.no_theme):
+        sys.exit("--update-baseline takes exactly one build, all states, with the theme")
     states = args.states.split(",") if args.states else list(STATES)
     unknown = [s for s in states if s not in STATES]
     if unknown:
@@ -308,6 +313,11 @@ def main():
         name = binary.parent.name + ("-stock" if args.no_theme else "")
         res = run_build(name, binary, states, not args.no_theme, args.out / name)
         failed |= not all(s["ok"] for s in res["states"].values())
+        if args.update_baseline:
+            base = ROOT / "tests" / "baseline"
+            shutil.rmtree(base, ignore_errors=True)
+            shutil.copytree(args.out / name, base, ignore=shutil.ignore_patterns("contact-sheet.png"))
+            print(f"baseline updated from {name} {res['version']}", file=sys.stderr)
     return 1 if failed else 0
 
 

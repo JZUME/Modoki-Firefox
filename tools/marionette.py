@@ -76,6 +76,11 @@ PREFS = {
     "browser.urlbar.quicksuggest.enabled": False,
     "browser.urlbar.trending.featureGate": False,
     "browser.topsites.contile.enabled": False,
+    # Page fonts: pinned so screenshots match across machines (fonts-dejavu-core)
+    "font.name.sans-serif.x-western": "DejaVu Sans",
+    "font.name.serif.x-western": "DejaVu Serif",
+    "font.name.monospace.x-western": "DejaVu Sans Mono",
+    "font.default.x-western": "sans-serif",
     # Marionette on a free port; it writes the port to <profile>/MarionetteActivePort
     "marionette.port": 0,
     # Lets you inspect the UI with the Browser Toolbox when debugging by hand
@@ -117,11 +122,21 @@ class Firefox:
                 "main-window": {"sizemode": "normal", "width": str(self.size[0]),
                                 "height": str(self.size[1]), "screenX": "0", "screenY": "0"},
             }}))
-        env = {**os.environ, "MOZ_CRASHREPORTER_DISABLE": "1", "MOZ_ENABLE_WAYLAND": "0",
+        # The UI font and widget theme come from GTK: pin them in a private
+        # config dir so the user's desktop settings don't leak into screenshots.
+        gtk = self.profile / "xdg" / "gtk-3.0"
+        gtk.mkdir(parents=True)
+        (gtk / "settings.ini").write_text(
+            "[Settings]\ngtk-theme-name=Adwaita\ngtk-font-name=DejaVu Sans 9\n"
+            "gtk-application-prefer-dark-theme=0\ngtk-icon-theme-name=Adwaita\n"
+            "gtk-xft-antialias=1\ngtk-xft-hinting=1\ngtk-xft-hintstyle=hintslight\ngtk-xft-rgba=none\n")
+        env = {**os.environ, "XDG_CONFIG_HOME": str(self.profile / "xdg"), "MOZ_CRASHREPORTER_DISABLE": "1", "MOZ_ENABLE_WAYLAND": "0",
                "GTK_THEME": os.environ.get("GTK_THEME", "Adwaita:light"),
                "LANG": "en_US.UTF-8", "NO_AT_BRIDGE": "1",
                # needed for chrome-context scripts in recent Firefox
-               "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"}
+               "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1",
+               # honour services.settings.server (no remote config) in release builds
+               "MOZ_REMOTE_SETTINGS_DEVTOOLS": "1"}
         self.log = open(self.profile / "firefox.log", "w")
         self.proc = subprocess.Popen(
             [str(self.binary), "--no-remote", "--profile", str(self.profile), "--marionette",
