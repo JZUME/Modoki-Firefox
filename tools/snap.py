@@ -175,6 +175,24 @@ def s_menu(ff):
 
 @state("app-menu", "The ☰ application menu panel")
 def s_appmenu(ff):
+    # The first time the panel opens in a session, Firefox leaves out the 1px
+    # gradient line under the sign-in banner about half the time, and never
+    # draws it later. It is always there on a second opening, so open it twice.
+    open_popup(ff, "#appMenu-popup", "PanelUI.show();", extra_ms=600)
+    ff.js("""
+      return new Promise((resolve, reject) => {
+        const panel = document.getElementById('appMenu-popup');
+        const timer = setTimeout(() => reject(new Error('app menu never closed')), 10000);
+        panel.addEventListener('popuphidden', function hidden(e) {
+          if (e.target !== panel) return;
+          panel.removeEventListener('popuphidden', hidden);
+          clearTimeout(timer);
+          resolve();
+        });
+        PanelUI.hide();
+      });
+    """)
+    ff.settle()
     open_popup(ff, "#appMenu-popup", "PanelUI.show();", extra_ms=600)
     return undo_js("PanelUI.hide();")
 
