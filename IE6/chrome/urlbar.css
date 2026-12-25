@@ -10,7 +10,6 @@
 	padding: 0px !important; 
 	background-position: right center !important; 
 	box-shadow: none !important;
-	background-color: @base_color !important;
 	border: solid 1px #5d616e !important;
 	border-radius: 0 !important;
 	min-height: 25px !important;
@@ -37,7 +36,6 @@
 	animation: none !important;
 	padding: 0px !important; 
 	box-shadow: none !important;
-	background-color: @base_color !important;
 	border: solid 1px #5d616e !important;
 	border-radius: 0 !important;
 	min-height: 25px !important;

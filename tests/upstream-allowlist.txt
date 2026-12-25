@@ -5,4 +5,3 @@
 #
 # Broken @imports are written import:<file>.
 
-import:identitybox.css   # never in this repo's history; identitybox_colors.css exists but is unused. Decide whether to import it.
